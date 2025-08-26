@@ -135,7 +135,7 @@ class BingWallpaperMailer:
             return None
 
     def send_email(self, image_data, image_info):
-        """发送邮件给多个收件人 - 修复信头问题"""
+        """发送邮件给多个收件人 - 适配 Gmail SMTP"""
         if not self.recipients:
             logger.error("没有有效的收件人，邮件发送中止")
             return False
@@ -165,51 +165,97 @@ class BingWallpaperMailer:
                                         filename=f"bing_wallpaper_{datetime.now().strftime('%Y%m%d')}.jpg")
             base_msg.attach(image_attachment)
 
-            # 发送邮件 - 针对 163.com 的特殊处理
+            # 发送邮件 - 适配 Gmail SMTP
             logger.info(f"正在连接到SMTP服务器: {self.smtp_config['server']}:{self.smtp_config['port']}")
 
             # 创建 SSL 上下文
             context = ssl.create_default_context()
 
-            # 连接到 163.com SMTP 服务器 (使用 SSL)
-            with smtplib.SMTP_SSL(
-                    self.smtp_config['server'],
-                    self.smtp_config['port'],
-                    context=context
-            ) as server:
-                # 163.com 身份验证
-                logger.info("正在尝试登录SMTP服务器...")
-                try:
-                    server.login(self.smtp_config['sender_email'], self.smtp_config['sender_password'])
-                    logger.info("SMTP登录成功")
-                except smtplib.SMTPAuthenticationError as e:
-                    logger.error(f"SMTP认证失败: {e}")
-                    logger.error("请检查163邮箱和授权码是否正确")
-                    return False
-
-                # 发送邮件给所有收件人 - 修复信头问题
-                success_count = 0
-                for receiver in self.recipients:
+            # 连接到 Gmail SMTP 服务器
+            if self.smtp_config['port'] == 465:
+                # 使用 SSL 连接
+                with smtplib.SMTP_SSL(
+                        self.smtp_config['server'],
+                        self.smtp_config['port'],
+                        context=context
+                ) as server:
+                    # Gmail 身份验证
+                    logger.info("正在尝试登录SMTP服务器...")
                     try:
-                        # 为每个收件人创建独立的邮件信头
-                        msg = deepcopy(base_msg)
+                        server.login(self.smtp_config['sender_email'], self.smtp_config['sender_password'])
+                        logger.info("SMTP登录成功")
+                    except smtplib.SMTPAuthenticationError as e:
+                        logger.error(f"SMTP认证失败: {e}")
+                        logger.error("请检查Gmail邮箱和应用专用密码是否正确")
+                        logger.error("确保已启用两步验证并创建了应用专用密码")
+                        return False
 
-                        # 设置正确的"To"字段
-                        msg['To'] = receiver
+                    # 发送邮件给所有收件人
+                    success_count = 0
+                    for receiver in self.recipients:
+                        try:
+                            # 为每个收件人创建独立的邮件信头
+                            msg = deepcopy(base_msg)
 
-                        # 发送邮件
-                        server.sendmail(
-                            self.smtp_config['sender_email'],
-                            receiver,
-                            msg.as_string()
-                        )
-                        logger.info(f"邮件发送成功至: {receiver}")
-                        success_count += 1
-                    except Exception as e:
-                        logger.error(f"发送邮件到 {receiver} 失败: {e}")
+                            # 设置正确的"To"字段
+                            msg['To'] = receiver
 
-                logger.info(f"邮件发送完成: {success_count}/{len(self.recipients)} 成功")
-                return success_count > 0
+                            # 发送邮件
+                            server.sendmail(
+                                self.smtp_config['sender_email'],
+                                receiver,
+                                msg.as_string()
+                            )
+                            logger.info(f"邮件发送成功至: {receiver}")
+                            success_count += 1
+                        except Exception as e:
+                            logger.error(f"发送邮件到 {receiver} 失败: {e}")
+
+                    logger.info(f"邮件发送完成: {success_count}/{len(self.recipients)} 成功")
+                    return success_count > 0
+            else:
+                # 使用 TLS 连接
+                with smtplib.SMTP(
+                        self.smtp_config['server'],
+                        self.smtp_config['port']
+                ) as server:
+                    # 启用 TLS
+                    server.starttls(context=context)
+
+                    # Gmail 身份验证
+                    logger.info("正在尝试登录SMTP服务器...")
+                    try:
+                        server.login(self.smtp_config['sender_email'], self.smtp_config['sender_password'])
+                        logger.info("SMTP登录成功")
+                    except smtplib.SMTPAuthenticationError as e:
+                        logger.error(f"SMTP认证失败: {e}")
+                        logger.error("请检查Gmail邮箱和应用专用密码是否正确")
+                        logger.error("确保已启用两步验证并创建了应用专用密码")
+                        return False
+
+                    # 发送邮件给所有收件人
+                    success_count = 0
+                    for receiver in self.recipients:
+                        try:
+                            # 为每个收件人创建独立的邮件信头
+                            msg = deepcopy(base_msg)
+
+                            # 设置正确的"To"字段
+                            msg['To'] = receiver
+
+                            # 发送邮件
+                            server.sendmail(
+                                self.smtp_config['sender_email'],
+                                receiver,
+                                msg.as_string()
+                            )
+                            logger.info(f"邮件发送成功至: {receiver}")
+                            success_count += 1
+                        except Exception as e:
+                            logger.error(f"发送邮件到 {receiver} 失败: {e}")
+
+                    logger.info(f"邮件发送完成: {success_count}/{len(self.recipients)} 成功")
+                    return success_count > 0
 
         except Exception as e:
             logger.error(f"发送邮件失败: {e}")

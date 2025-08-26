@@ -1,9 +1,9 @@
-# 163.com SMTP 服务器配置
+# Gmail SMTP 服务器配置
 SMTP_CONFIG = {
-    'server': 'smtp.163.com',           # 163.com SMTP 服务器
-    'port': 465,                        # 163.com SMTP 端口 (SSL)
-    'sender_email': 'your_email@163.com',  # 您的 163.com 邮箱
-    'sender_password': 'NHw******TeHUz24',  # 邮箱授权码，不是登录密码
+    'server': 'smtp.gmail.com',           # Gmail SMTP 服务器
+    'port': 587,                          # Gmail SMTP 端口 (TLS)
+    'sender_email': 'your_email@gmail.com',  # 您的 Gmail 邮箱
+    'sender_password': 'otik **** **** scqp',   # Gmail 应用专用密码
     # 收件人配置方式 (可选，优先级低于命令行参数)
     # 直接在列表中配置
     'receiver_emails': [],
