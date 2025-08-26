@@ -1,0 +1,2 @@
+requests
+chardet  # 添加用于检测文件编码的库

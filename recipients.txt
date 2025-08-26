@@ -1,0 +1,6 @@
+# 必应壁纸邮件服务收件人列表
+# 每行一个邮箱地址
+
+receiver1@example.com
+receiver2@example.com
+receiver3@example.com
