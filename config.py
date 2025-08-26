@@ -15,7 +15,7 @@ SMTP_CONFIG = {
 
 # 必应 API 配置
 BING_CONFIG = {
-    'api_url': 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US',
+    'api_url': 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN',
     'base_url': 'https://www.bing.com'
 }
 
