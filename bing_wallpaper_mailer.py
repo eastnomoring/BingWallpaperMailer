@@ -5,11 +5,12 @@ import ssl
 import os
 import sys
 import argparse
-import chardet  # 用于检测文件编码
+import chardet
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.image import MIMEImage
 from datetime import datetime
+from copy import deepcopy  # 添加深拷贝支持
 
 # 导入配置
 from config import SMTP_CONFIG, BING_CONFIG, LOG_CONFIG
@@ -134,16 +135,16 @@ class BingWallpaperMailer:
             return None
 
     def send_email(self, image_data, image_info):
-        """发送邮件给多个收件人"""
+        """发送邮件给多个收件人 - 修复信头问题"""
         if not self.recipients:
             logger.error("没有有效的收件人，邮件发送中止")
             return False
 
         try:
-            # 创建邮件内容
-            msg = MIMEMultipart()
-            msg['Subject'] = f"今日必应4K壁纸 - {datetime.now().strftime('%Y-%m-%d')}"
-            msg['From'] = self.smtp_config['sender_email']
+            # 创建基础邮件内容
+            base_msg = MIMEMultipart()
+            base_msg['Subject'] = f"今日必应4K壁纸 - {datetime.now().strftime('%Y-%m-%d')}"
+            base_msg['From'] = self.smtp_config['sender_email']
 
             # 添加文本内容
             text = f"""
@@ -156,13 +157,13 @@ class BingWallpaperMailer:
                 </body>
             </html>
             """
-            msg.attach(MIMEText(text, 'html'))
+            base_msg.attach(MIMEText(text, 'html'))
 
             # 添加图片附件
             image_attachment = MIMEImage(image_data)
             image_attachment.add_header('Content-Disposition', 'attachment',
                                         filename=f"bing_wallpaper_{datetime.now().strftime('%Y%m%d')}.jpg")
-            msg.attach(image_attachment)
+            base_msg.attach(image_attachment)
 
             # 发送邮件 - 针对 163.com 的特殊处理
             logger.info(f"正在连接到SMTP服务器: {self.smtp_config['server']}:{self.smtp_config['port']}")
@@ -186,11 +187,14 @@ class BingWallpaperMailer:
                     logger.error("请检查163邮箱和授权码是否正确")
                     return False
 
-                # 发送邮件给所有收件人
+                # 发送邮件给所有收件人 - 修复信头问题
                 success_count = 0
                 for receiver in self.recipients:
                     try:
-                        # 设置当前收件人
+                        # 为每个收件人创建独立的邮件信头
+                        msg = deepcopy(base_msg)
+
+                        # 设置正确的"To"字段
                         msg['To'] = receiver
 
                         # 发送邮件
